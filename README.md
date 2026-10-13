@@ -10,19 +10,39 @@ the `highway_3d` visualization from [Slopsmith](#credits).
 
 > Not affiliated with, endorsed by or connected to Songsterr, Ubisoft or Rocksmith.
 
+> [!IMPORTANT]
+> **To install, download `slophighway-vX.Y.Z.zip` from the
+> [Releases page](https://github.com/slophighwaydev/slophighway/releases/latest)**, under
+> **Assets**. Don't use the green **Code → Download ZIP** button or the "Source code" links: those
+> are the source files, which have to be built before Chrome can load them.
+
 ## Install
 
-1. Download `slophighway-vX.Y.Z.zip` from the
-   [latest release](https://github.com/slophighwaydev/slophighway/releases/latest) and unzip it
-   somewhere you'll keep it (Chrome loads the extension from that folder).
-2. Open `chrome://extensions` and turn on **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the unzipped folder, the one that contains `manifest.json`.
-4. Open any tab on songsterr.com and press Play.
+1. Go to the [latest release](https://github.com/slophighwaydev/slophighway/releases/latest) and,
+   under **Assets**, download **`slophighway-vX.Y.Z.zip`**
+   (currently [slophighway-v0.6.2.zip](https://github.com/slophighwaydev/slophighway/releases/download/v0.6.2/slophighway-v0.6.2.zip)).
+2. Unzip it somewhere you'll keep it. Chrome loads the extension from that folder, so don't delete it.
+3. Open `chrome://extensions` and turn on **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the unzipped folder. It should contain `manifest.json` right
+   at the top level, next to `inject.js` and `content.js`.
+5. Open any tab on songsterr.com (refresh it if it was already open) and press Play.
 
 Works in Chrome and other Chromium browsers (Edge, Brave, Opera, Vivaldi) on any OS.
 
 **Updating:** download the new zip, replace the contents of the same folder, then click the reload
 icon on the extension's card in `chrome://extensions` and refresh the Songsterr tab.
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `Could not load javascript 'inject.js' for script` / `Could not load manifest` | You picked the source code (a folder like `slophighway-main/public`). Download `slophighway-vX.Y.Z.zip` from **Assets** on the Releases page instead and load that folder. |
+| `Manifest file is missing or unreadable` | You selected a folder one level too high or too low. Pick the folder that directly contains `manifest.json`. |
+| No highway on the page | Refresh the Songsterr tab after installing or updating. If the panel is collapsed, click **Show**. |
+| Choppy or slow | Set the quality to **Performance**, or switch the view to **2D**. |
+
+Still stuck? [Open an issue](https://github.com/slophighwaydev/slophighway/issues) with your
+browser, OS and the song link.
 
 ## Features
 
@@ -66,6 +86,19 @@ icon on the extension's card in `chrome://extensions` and refresh the Songsterr 
 | `1`–`9` | Switch track |
 | `Space` | Play / pause |
 | Double-click (detached window) | Full screen |
+
+## Roadmap
+
+This is an early release; expect rough edges. Planned or being looked at, several of them
+suggested by the [r/slopsmith community](https://www.reddit.com/r/slopsmith/comments/1wziqv4/):
+
+- Better performance on mid-range machines.
+- Better legibility on complex, fast songs, and a more accurate tab-to-highway conversion.
+- Dual view: the highway and the regular tab notation side by side.
+- Integration with the Slopsmith app as a plugin.
+
+Bug reports and ideas are welcome in [Issues](https://github.com/slophighwaydev/slophighway/issues),
+and pull requests too.
 
 ## What it does (and doesn't)
 

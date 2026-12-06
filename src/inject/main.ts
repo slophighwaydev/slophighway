@@ -5,6 +5,7 @@ import {
   writeTrackStash,
   type BridgeMessage,
   type PlayerTickMessage,
+  type PlayerTransport,
   type SongMetaMessage,
   type SongTimingMessage,
   type TrackJsonMessage,
@@ -88,8 +89,10 @@ function backfillTrackJson(): void {
 type SongsterrPlayerInstance = {
   isPlaying?: boolean;
   speed?: number;
-  getCursor?: () => number;
+  playerType?: string;
+  getCursor?: (playerKey?: string) => number;
   getPosition?: (playerKey?: string) => { cursor?: number; loopStart?: number; loopEnd?: number };
+  getCurrentTime?: (playerKey?: string) => number;
 };
 
 type PlayerRuntime = {
@@ -210,43 +213,74 @@ function readSpeed(s: SongsterrStore | null, player: SongsterrPlayerInstance | n
   return readSpeedFromDom();
 }
 
+function readTransport(player: SongsterrPlayerInstance | null): PlayerTransport {
+  const t = player?.playerType;
+  if (t === "video" || t === "audio") return t;
+  return "unknown";
+}
+
 function readPositionMs(player: SongsterrPlayerInstance | null): number | undefined {
   if (!player) return undefined;
+  // Prefer getCursor: on the video (YouTube) player it maps media time through sync points
+  // into notation ms — the same timeline as part.timestamps.
+  if (typeof player.getCursor === "function") {
+    const cursor = player.getCursor("tab") ?? player.getCursor();
+    if (typeof cursor === "number" && Number.isFinite(cursor)) return cursor;
+  }
   if (typeof player.getPosition === "function") {
     const pos = player.getPosition("tab")?.cursor ?? player.getPosition()?.cursor;
     if (typeof pos === "number" && Number.isFinite(pos)) return pos;
   }
-  if (typeof player.getCursor === "function") {
-    const cursor = player.getCursor();
-    if (typeof cursor === "number" && Number.isFinite(cursor)) return cursor;
-  }
   return undefined;
 }
+
+function isPlayingNow(s: SongsterrStore | null, player: SongsterrPlayerInstance | null): boolean {
+  return (
+    player?.isPlaying === true ||
+    s?.state.player?.shouldPlay === true ||
+    playButtonPressed()
+  );
+}
+
+let videoRaf = 0;
 
 function tick(): void {
   const s = getStore();
   const player = readPlayer(s);
   const speed = readSpeed(s, player);
   const pos = readPositionMs(player);
+  const playing = isPlayingNow(s, player);
+  const transport = readTransport(player);
 
   if (typeof pos === "number") {
     fallbackMs = pos;
+    fallbackPerf = null;
     postToBridge({
       type: "player-tick",
       timeMs: pos,
-      playing:
-        player?.isPlaying === true ||
-        s?.state.player?.shouldPlay === true ||
-        playButtonPressed(),
+      playing,
       speed,
       source: "songsterr",
+      transport,
     });
-    return;
+  } else {
+    const stateCursor = s?.state.cursor?.position?.cursor;
+    if (!playing && typeof stateCursor === "number") fallbackMs = stateCursor;
+    postToBridge(fallbackTick(speed));
   }
 
-  const stateCursor = s?.state.cursor?.position?.cursor;
-  if (!playButtonPressed() && typeof stateCursor === "number") fallbackMs = stateCursor;
-  postToBridge(fallbackTick(speed));
+  // YouTube's media clock jitters against wall time; poll every frame while it plays.
+  if (playing && transport === "video") {
+    if (!videoRaf) videoRaf = requestAnimationFrame(videoFrame);
+  } else if (videoRaf) {
+    cancelAnimationFrame(videoRaf);
+    videoRaf = 0;
+  }
+}
+
+function videoFrame(): void {
+  videoRaf = 0;
+  tick();
 }
 
 // --- Song timing ----------------------------------------------------------

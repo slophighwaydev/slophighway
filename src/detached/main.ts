@@ -125,8 +125,11 @@ function onMessage(msg: ToDetached): void {
       break;
     }
     case "playback": {
-      const lag = msg.playing ? Math.max(0, Date.now() - msg.sentAt) * msg.speed : 0;
-      clock.set(msg.timeMs + lag, msg.playing, msg.speed);
+      const transport = msg.transport ?? "unknown";
+      // Wall-clock lag compensation is wrong for YouTube: its media clock drifts against Date.now().
+      const lag =
+        msg.playing && transport !== "video" ? Math.max(0, Date.now() - msg.sentAt) * msg.speed : 0;
+      clock.set(msg.timeMs + lag, msg.playing, msg.speed, transport);
       break;
     }
     case "close":

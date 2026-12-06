@@ -13,12 +13,17 @@ export type TrackJsonMessage = {
   data: unknown;
 };
 
+/** How Songsterr is producing sound: synth (`audio`) or original track (`video` / YouTube). */
+export type PlayerTransport = "audio" | "video" | "unknown";
+
 export type PlayerTickMessage = {
   type: "player-tick";
   timeMs: number;
   playing: boolean;
   speed: number;
   source: "songsterr" | "estimate";
+  /** Present when `source` is `songsterr`. Video clocks must not be wall-extrapolated. */
+  transport?: PlayerTransport;
 };
 
 export type SongTimingMessage = {

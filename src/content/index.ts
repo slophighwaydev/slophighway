@@ -226,6 +226,7 @@ function onBridge(payload: BridgeMessage): void {
         payload.playing,
         payload.speed,
         payload.source,
+        payload.transport,
       );
       break;
     case "debug":

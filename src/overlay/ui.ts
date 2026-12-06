@@ -1,4 +1,5 @@
 import { DETACHED_PORT, OPEN_DETACHED, type FromDetached, type ToDetached } from "../shared/detached";
+import type { PlayerTransport } from "../shared/messages";
 import type { RsArrangement } from "../songsterr/rocksmith";
 import { retuneToStandard } from "../songsterr/tuning";
 import { PlaybackClock, type HighwayView } from "./clock";
@@ -10,7 +11,13 @@ export type OverlayController = {
   /** `preferredPartId` is the part Songsterr is showing; a manual pick in the overlay wins over it. */
   setArrangements: (items: RsArrangement[], preferredPartId?: number) => void;
   setSongInfo: (song: SongInfo | null) => void;
-  setPlayback: (timeMs: number, playing: boolean, speed: number, source?: string) => void;
+  setPlayback: (
+    timeMs: number,
+    playing: boolean,
+    speed: number,
+    source?: string,
+    transport?: PlayerTransport,
+  ) => void;
   setStatus: (text: string) => void;
   destroy: () => void;
 };
@@ -36,7 +43,7 @@ type Prefs = {
 const PREFS_KEY = "shh-prefs";
 const MIN_HEIGHT = 120;
 const MIN_FLOAT_WIDTH = 360;
-const VERSION = "0.6.3";
+const VERSION = "0.6.4";
 
 function defaultFloat(): FloatRect {
   const w = Math.round(window.innerWidth * 0.6);
@@ -459,11 +466,13 @@ export function mountOverlay(): OverlayController {
       info.setSong(song);
       sendDetached({ type: "song", song });
     },
-    setPlayback(timeMs, playing, speed, source) {
-      clock.set(timeMs, playing, speed);
-      lastPlayback = { type: "playback", timeMs, playing, speed, sentAt: Date.now() };
+    setPlayback(timeMs, playing, speed, source, transport = "unknown") {
+      clock.set(timeMs, playing, speed, transport);
+      lastPlayback = { type: "playback", timeMs, playing, speed, sentAt: Date.now(), transport };
       sendDetached(lastPlayback);
-      if (source) sync.textContent = `sync:${source}`;
+      if (source) {
+        sync.textContent = transport && transport !== "unknown" ? `sync:${source}/${transport}` : `sync:${source}`;
+      }
     },
     setStatus(text) {
       status.textContent = text;

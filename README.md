@@ -20,7 +20,7 @@ the `highway_3d` visualization from [Slopsmith](#credits).
 
 1. Go to the [latest release](https://github.com/slophighwaydev/slophighway/releases/latest) and,
    under **Assets**, download **`slophighway-vX.Y.Z.zip`**
-   (currently [slophighway-v0.6.3.zip](https://github.com/slophighwaydev/slophighway/releases/download/v0.6.3/slophighway-v0.6.3.zip)).
+   (currently [slophighway-v0.6.4.zip](https://github.com/slophighwaydev/slophighway/releases/download/v0.6.4/slophighway-v0.6.4.zip)).
 2. Unzip it somewhere you'll keep it. Chrome loads the extension from that folder, so don't delete it.
 3. Open `chrome://extensions` and turn on **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder. It should contain `manifest.json` right

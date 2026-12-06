@@ -36,7 +36,7 @@ type Prefs = {
 const PREFS_KEY = "shh-prefs";
 const MIN_HEIGHT = 120;
 const MIN_FLOAT_WIDTH = 360;
-const VERSION = "0.6.2";
+const VERSION = "0.6.3";
 
 function defaultFloat(): FloatRect {
   const w = Math.round(window.innerWidth * 0.6);

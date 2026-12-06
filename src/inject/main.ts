@@ -78,13 +78,22 @@ function backfillTrackJson(): void {
 // --- Playback clock -------------------------------------------------------
 //
 // Songsterr's app store hangs off the Preact tree (a vnode whose props carry
-// `store.state`). Its `player.instance.getPosition().cursor` is the live song
-// position in tab milliseconds — the same timeline we build from the track
-// JSON — for both Synth and original-audio modes.
+// `store.state`). The live song position (tab milliseconds — the same timeline
+// we build from the track JSON) used to live on `player.instance.getPosition()`.
+// Songsterr moved it to `services.playerRuntime.getPlayer('tab')`, which exposes
+// `getPosition()` / `getCursor()` and keeps advancing while `state.cursor` stays
+// frozen until pause. Speed is on the player and at
+// `playback.configurations.tab.speed` (percent).
 
 type SongsterrPlayerInstance = {
   isPlaying?: boolean;
-  getPosition?: () => { cursor?: number };
+  speed?: number;
+  getCursor?: () => number;
+  getPosition?: (playerKey?: string) => { cursor?: number; loopStart?: number; loopEnd?: number };
+};
+
+type PlayerRuntime = {
+  getPlayer?: (playerKey: string) => SongsterrPlayerInstance | null | undefined;
 };
 
 type ProcessedBeat = { startTick?: number; durationInTicks?: number };
@@ -100,10 +109,16 @@ type ProcessedPart = {
 
 type SongsterrStore = {
   state: {
-    player?: { instance?: SongsterrPlayerInstance | null; speed?: number };
+    player?: {
+      instance?: SongsterrPlayerInstance | null;
+      speed?: number;
+      shouldPlay?: boolean;
+    };
+    playback?: { configurations?: { tab?: { speed?: number } } };
     cursor?: { position?: { cursor?: number } };
     part?: { current?: ProcessedPart | null };
     meta?: { current?: RawMetaCurrent | null };
+    services?: { playerRuntime?: PlayerRuntime | null };
   };
 };
 
@@ -174,20 +189,55 @@ function fallbackTick(speed: number): PlayerTickMessage {
   return { type: "player-tick", timeMs: fallbackMs, playing, speed, source: "estimate" };
 }
 
+function readPlayer(s: SongsterrStore | null): SongsterrPlayerInstance | null {
+  const runtime = s?.state.services?.playerRuntime;
+  const fromRuntime =
+    typeof runtime?.getPlayer === "function" ? runtime.getPlayer("tab") : null;
+  if (fromRuntime) return fromRuntime;
+  // Older Songsterr builds kept the player on state.player.instance.
+  return s?.state.player?.instance ?? null;
+}
+
+function readSpeed(s: SongsterrStore | null, player: SongsterrPlayerInstance | null): number {
+  const candidates = [
+    player?.speed,
+    s?.state.player?.speed,
+    s?.state.playback?.configurations?.tab?.speed,
+  ];
+  for (const pct of candidates) {
+    if (typeof pct === "number" && pct > 0) return pct / 100;
+  }
+  return readSpeedFromDom();
+}
+
+function readPositionMs(player: SongsterrPlayerInstance | null): number | undefined {
+  if (!player) return undefined;
+  if (typeof player.getPosition === "function") {
+    const pos = player.getPosition("tab")?.cursor ?? player.getPosition()?.cursor;
+    if (typeof pos === "number" && Number.isFinite(pos)) return pos;
+  }
+  if (typeof player.getCursor === "function") {
+    const cursor = player.getCursor();
+    if (typeof cursor === "number" && Number.isFinite(cursor)) return cursor;
+  }
+  return undefined;
+}
+
 function tick(): void {
   const s = getStore();
-  const speedPct = s?.state.player?.speed;
-  const speed = typeof speedPct === "number" && speedPct > 0 ? speedPct / 100 : readSpeedFromDom();
+  const player = readPlayer(s);
+  const speed = readSpeed(s, player);
+  const pos = readPositionMs(player);
 
-  const inst = s?.state.player?.instance;
-  const pos = typeof inst?.getPosition === "function" ? inst.getPosition()?.cursor : undefined;
-
-  if (typeof pos === "number" && Number.isFinite(pos)) {
+  if (typeof pos === "number") {
     fallbackMs = pos;
     postToBridge({
       type: "player-tick",
       timeMs: pos,
-      playing: inst?.isPlaying === true || playButtonPressed(),
+      playing:
+        player?.isPlaying === true ||
+        s?.state.player?.shouldPlay === true ||
+        playButtonPressed(),
       speed,
       source: "songsterr",
     });

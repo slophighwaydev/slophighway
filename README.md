@@ -20,7 +20,7 @@ the `highway_3d` visualization from [Slopsmith](#credits).
 
 1. Go to the [latest release](https://github.com/slophighwaydev/slophighway/releases/latest) and,
    under **Assets**, download **`slophighway-vX.Y.Z.zip`**
-   (currently [slophighway-v0.6.2.zip](https://github.com/slophighwaydev/slophighway/releases/download/v0.6.2/slophighway-v0.6.2.zip)).
+   (currently [slophighway-v0.6.3.zip](https://github.com/slophighwaydev/slophighway/releases/download/v0.6.3/slophighway-v0.6.3.zip)).
 2. Unzip it somewhere you'll keep it. Chrome loads the extension from that folder, so don't delete it.
 3. Open `chrome://extensions` and turn on **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder. It should contain `manifest.json` right
@@ -123,7 +123,7 @@ rebuilds on every change in `src/`, `public/` or `vendor/`; reload the extension
 ## How it works
 
 1. `src/inject/main.ts` runs in the page and captures the track JSON the site fetches from its CDN,
-   plus the app store's live clock (`player.getPosition().cursor`, in ms), song timing
+   plus the app store's live clock (`services.playerRuntime.getPlayer('tab').getCursor()`, in ms), song timing
    (`part.current.progression` with per-beat `timestamps`, repeats already expanded) and current song.
 2. `src/songsterr/rocksmith.ts` converts the tab's measures into a Rocksmith-like chart (seconds,
    string 0 = lowest string): repeats and alternate endings, ties, sustains, swing, grace notes,

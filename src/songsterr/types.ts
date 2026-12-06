@@ -117,7 +117,7 @@ export type SongsterrMeta = {
 
 /**
  * Song-wide timing extracted from Songsterr's processed part (`store.state.part.current`).
- * Repeats are already expanded, and times are in the same ms base as `player.getPosition().cursor`.
+ * Repeats are already expanded, and times are in the same ms base as the player clock (`getCursor()`).
  */
 export type SongTiming = {
   songId: number;
